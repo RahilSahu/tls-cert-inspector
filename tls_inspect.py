@@ -46,12 +46,35 @@ def _flatten(name_tuple) -> str:
     return ", ".join(parts)
 
 
-def parse_cert(cert: dict, now: datetime | None = None, warn_days: int = 30) -> dict:
+def _san_matches_host(san: str, host: str) -> bool:
+    """RFC 6125 hostname matching: case-insensitive, a wildcard in the
+    left-most label matches exactly one label, never the bare domain."""
+    san = san.lower().rstrip(".")
+    host = host.lower().rstrip(".")
+    if san == host:
+        return True
+    if not san.startswith("*."):
+        return False
+    suffix = san[1:]  # ".example.com"
+    if not host.endswith(suffix):
+        return False
+    return host[: -len(suffix)].count(".") == 0
+
+
+def _host_covered(sans: list[str], host: str) -> bool:
+    return any(_san_matches_host(san, host) for san in sans)
+
+
+def parse_cert(cert: dict, now: datetime | None = None, warn_days: int = 30, host: str | None = None) -> dict:
     """Extract the useful fields from an ssl certificate dict.
 
     Separated from the network code so it can be unit tested with a
     fixture certificate. warn_days sets how far ahead an expiring
-    certificate triggers a warning (default 30 days).
+    certificate triggers a warning (default 30 days). When host is
+    given, the SANs are checked against it: a certificate that does
+    not cover the host you asked for is a problem, even if the chain
+    verifies, because it means you connected to the wrong server or
+    the wrong certificate is installed.
     """
     now = now or datetime.now(timezone.utc)
     fmt = "%b %d %H:%M:%S %Y %Z"
@@ -75,6 +98,8 @@ def parse_cert(cert: dict, now: datetime | None = None, warn_days: int = 30) -> 
         problems.append("Certificate appears to be self-signed (subject equals issuer)")
     if not sans:
         warnings.append("Certificate has no Subject Alternative Names")
+    if host and sans and not _host_covered(sans, host):
+        problems.append(f"Certificate does not cover host {host} (SANs: {', '.join(sans)})")
 
     return {
         "subject": subject, "issuer": issuer, "sans": sans,
@@ -95,7 +120,7 @@ def inspect(host: str, port: int = 443, timeout: float = 10.0, server_name: str 
                 report.tls_version = tls.version()
                 cipher = tls.cipher()
                 report.cipher = cipher[0] if cipher else None
-                parsed = parse_cert(tls.getpeercert(), warn_days=warn_days)
+                parsed = parse_cert(tls.getpeercert(), warn_days=warn_days, host=sni)
     except ssl.SSLCertVerificationError as exc:
         # Verification failed (expired, self-signed, wrong host, ...).
         # Reconnect without verification so we can still describe the cert.
@@ -106,7 +131,7 @@ def inspect(host: str, port: int = 443, timeout: float = 10.0, server_name: str 
                 report.tls_version = tls.version()
                 cipher = tls.cipher()
                 report.cipher = cipher[0] if cipher else None
-                parsed = parse_cert(tls.getpeercert(binary_form=False) or _binary_cert_to_dict(tls.getpeercert(binary_form=True), host, port), warn_days=warn_days)
+                parsed = parse_cert(tls.getpeercert(binary_form=False) or _binary_cert_to_dict(tls.getpeercert(binary_form=True), host, port), warn_days=warn_days, host=sni)
     report.subject = parsed["subject"]
     report.issuer = parsed["issuer"]
     report.serial = parsed["serial"]

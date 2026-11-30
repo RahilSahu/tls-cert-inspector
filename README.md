@@ -15,6 +15,11 @@ problems.
   underlying reason, while still describing the certificate presented
 - Obsolete TLS versions (TLS 1.0 or 1.1)
 - Certificates with no Subject Alternative Names
+- Certificates that do not cover the host you asked for: the SANs are
+  checked against the requested hostname using RFC 6125 rules, so a
+  wildcard that only matches one label (`*.example.com` does not cover
+  `example.com` or `a.b.example.com`) is caught even when the chain
+  itself verifies
 
 ## Usage
 
