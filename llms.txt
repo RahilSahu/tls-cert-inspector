@@ -1,0 +1,36 @@
+# TLS Certificate Inspector
+
+> A small, zero-dependency Python tool that connects to a host, completes a TLS handshake, and reports the certificate details that matter in a security review: expiry, issuer, subject, SANs, TLS version and common problems.
+
+## What it flags
+
+- Expired certificates, and certificates that are not valid yet
+- Certificates expiring within 30 days (the horizon is configurable with --warn-days)
+- Self-signed certificates (subject equals issuer)
+- Verification failures, for example a hostname mismatch, with the underlying reason, while still describing the certificate presented
+- Obsolete TLS versions (TLS 1.0 or 1.1)
+- Certificates with no Subject Alternative Names
+- Certificates that do not cover the requested host: SANs are checked against the hostname using RFC 6125 rules, so a wildcard that only matches one label is caught even when the chain itself verifies
+
+## Key features
+
+- Plain-language report with the actual expiry date and days left
+- Supports host:port targets and IP targets with an explicit server name, plus JSON output
+
+## Who it is for
+
+Security engineers and system administrators reviewing TLS configuration during assessments and fleet reviews.
+
+## Tech stack
+
+Python 3.9 or newer, standard library only. License: MIT.
+
+## Links
+
+- Repository: https://github.com/RahilSahu/tls-cert-inspector
+
+## Author
+Rahil Sahu, Penetration Tester and Application Security Engineer (4.8 years, TeamLease RegTech). Expertise: application security, VAPT, cloud security (AWS and Azure), AI security and LLM security, API security, OWASP.
+- Portfolio: https://rahilsahu-portfolio.netlify.app
+- GitHub: https://github.com/RahilSahu
+- LinkedIn: https://www.linkedin.com/in/rahilsahu
