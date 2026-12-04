@@ -21,6 +21,19 @@ problems.
   `example.com` or `a.b.example.com`) is caught even when the chain
   itself verifies
 
+## Installation
+
+There is nothing to install. Clone the repository and run the script
+with Python 3.9 or newer:
+
+```bash
+git clone https://github.com/RahilSahu/tls-cert-inspector.git
+cd tls-cert-inspector
+```
+
+The tool uses only the Python standard library, so there are no
+third-party packages to add and no virtual environment to manage.
+
 ## Usage
 
 ```bash
@@ -66,6 +79,41 @@ python3 -m unittest discover -s tests
 
 Only inspect hosts you own or are authorised to test. The tool performs
 one normal TLS handshake, the same as a browser connecting to the site.
+
+## Output
+
+Plain text by default: host and port, TLS version, subject, issuer,
+expiry date with the number of days left, the SAN list, and either
+the list of problems found or a clear no-problems line, as in the
+example above. With `--json`, the same report is printed as a JSON
+object.
+
+## Project structure
+
+```text
+tls_inspect.py               the tool itself, one self-contained file
+tests/test_tls_inspect.py    offline unit tests, run in CI on every push
+CONTRIBUTING.md              how to propose a change
+SECURITY.md                  how to report a security issue in this tool
+LICENSE                      MIT license
+```
+
+## Development
+
+The ground rules live in CONTRIBUTING.md: Python 3.9 or newer,
+standard library only (pull requests must not add dependencies), all
+tests passing, and new behaviour covered by new tests. The same test
+command runs in GitHub Actions on every push and pull request through
+`.github/workflows/tests.yml`, on Python 3.12. To report a security
+issue in the tool itself, follow SECURITY.md instead of opening a
+public issue.
+
+## Author
+
+Rahil Sahu, Penetration Tester and Application Security Engineer.
+
+- GitHub: [@RahilSahu](https://github.com/RahilSahu)
+- Portfolio: https://rahilsahu-portfolio.netlify.app
 
 ## License
 
